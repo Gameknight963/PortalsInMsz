@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -21,17 +21,6 @@ namespace PortalsInMsz
             iBodyRotationYField = typeof(kiriLook).GetField("bodyRotationY", BindingFlags.NonPublic | BindingFlags.Instance);
             quatBodyBaseRotationField = typeof(kiriLook).GetField("bodyBaseRotation", BindingFlags.Instance | BindingFlags.NonPublic);
             look = Core.Kiri.GetComponentInChildren<kiriLook>();
-        }
-
-        protected override GameObject CreateGraphicsClone()
-        {
-            GameObject kiri = GameObject.Find("Kiri");
-            GameObject kiri2 = GameObject.Instantiate(kiri);
-            GameObject cameraObject = kiri2.transform.Find("Zero/PLAYER Armature/Rig Root/Hips/Spine/Chest/Neck2/Neck1/Head/CameraHoldHead/playerCamera").gameObject;
-            cameraObject.GetComponent<Camera>().enabled = false;
-            GameObject.Destroy(kiri2.transform.GetComponent<KiriPortalTraveller>());
-            kiri2.GetComponent<kiriMoveBasic>()?.enabled = false;
-            return kiri2;
         }
 
         public override void Teleport(Transform fromPortal, Transform toPortal, Vector3 pos, Quaternion rot)

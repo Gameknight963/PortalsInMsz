@@ -1,4 +1,4 @@
-﻿// Vendored from: 
+// Vendored from: 
 // https://github.com/SebLague/Portals
 // Licensed under the MIT license.
 
@@ -74,6 +74,7 @@ public class Portal : MonoBehaviour {
     // Called before any portal cameras are rendered for the current frame
     public void PrePortalRender () {
         foreach (var traveller in trackedTravellers) {
+            traveller.SyncVisualCopy();
             UpdateSliceParams (traveller);
         }
     }

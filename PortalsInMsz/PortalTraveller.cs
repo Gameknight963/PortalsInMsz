@@ -1,4 +1,4 @@
-﻿// Vendored from: 
+// Vendored from: 
 // https://github.com/SebLague/Portals
 // Licensed under the MIT license.
 
@@ -22,24 +22,21 @@ public class PortalTraveller : MonoBehaviour {
         transform.rotation = rot;
     }
 
-    protected virtual GameObject CreateGraphicsClone()
-    {
-        return Instantiate(graphicsObject);
-    }
+    PortalVisualCopy visualCopy;
 
-    // Called when first touches portal
     public virtual void EnterPortalThreshold () {
-        if (graphicsClone == null) {
-            graphicsClone = CreateGraphicsClone();
-            graphicsClone.transform.parent = graphicsObject.transform.parent;
-            graphicsClone.transform.localScale = graphicsObject.transform.localScale;
-            originalMaterials = GetMaterials (graphicsObject);
-            cloneMaterials = GetMaterials (graphicsClone);
-        } else {
-            graphicsClone.SetActive (true);
+        if (visualCopy == null) {
+            visualCopy = new PortalVisualCopy(transform, graphicsObject);
+            graphicsClone = visualCopy.Root;
+            originalMaterials = visualCopy.SourceSliceMaterials.ToArray();
+            cloneMaterials = visualCopy.CopySliceMaterials.ToArray();
         }
+        graphicsClone.SetActive(true);
     }
 
+    public void SyncVisualCopy() => visualCopy.Sync();
+
+    void OnDestroy() => visualCopy?.Destroy();
     // Called once no longer touching portal (excluding when teleporting)
     public virtual void ExitPortalThreshold () {
         graphicsClone.SetActive (false);
@@ -60,14 +57,4 @@ public class PortalTraveller : MonoBehaviour {
         }
     }
 
-    Material[] GetMaterials (GameObject g) {
-        var renderers = g.GetComponentsInChildren<MeshRenderer> ();
-        var matList = new List<Material> ();
-        foreach (MeshRenderer renderer in renderers) {
-            foreach (Material mat in renderer.materials) {
-                matList.Add (mat);
-            }
-        }
-        return matList.ToArray ();
-    }
 }
