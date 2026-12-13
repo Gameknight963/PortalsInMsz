@@ -33,22 +33,15 @@ public class Portal : MonoBehaviour {
         screen.material.SetInt ("displayMask", 1);
     }
 
-    void LateUpdate () {
-        HandleTravellers ();
-    }
-
-    void HandleTravellers () {
+    public void HandleTravellers () {
 
         for (int i = 0; i < trackedTravellers.Count; i++) {
             PortalTraveller traveller = trackedTravellers[i];
             Transform travellerT = traveller.transform;
             var m = linkedPortal.transform.localToWorldMatrix * transform.worldToLocalMatrix * travellerT.localToWorldMatrix;
 
-            Vector3 offsetFromPortal = travellerT.position - transform.position;
-            int portalSide = System.Math.Sign (Vector3.Dot (offsetFromPortal, transform.forward));
-            int portalSideOld = System.Math.Sign (Vector3.Dot (traveller.previousOffsetFromPortal, transform.forward));
-            // Teleport the traveller if it has crossed from one side of the portal to the other
-            if (portalSide != portalSideOld) {
+            Vector3 sample = transform.InverseTransformPoint (traveller.CrossingPosition (playerCam));
+            if (CrossedOpening (traveller.previousPortalSample, sample)) {
                 var positionOld = travellerT.position;
                 var rotOld = travellerT.rotation;
                 traveller.Teleport (transform, linkedPortal.transform, m.GetColumn (3), m.rotation);
@@ -61,9 +54,21 @@ public class Portal : MonoBehaviour {
             } else {
                 traveller.graphicsClone.transform.SetPositionAndRotation (m.GetColumn (3), m.rotation);
                 //UpdateSliceParams (traveller);
-                traveller.previousOffsetFromPortal = offsetFromPortal;
+                // Retain the approach side while the sample lies exactly on the plane.
+                if (sample.z != 0 || traveller.previousPortalSample.z == 0)
+                    traveller.previousPortalSample = sample;
             }
         }
+    }
+
+    bool CrossedOpening (Vector3 previous, Vector3 current) {
+        if (previous.z == 0 || current.z == 0 || (previous.z > 0) == (current.z > 0))
+            return false;
+
+        float t = previous.z / (previous.z - current.z);
+        Vector3 intersection = Vector3.Lerp (previous, current, t);
+        Vector3 size = screen.transform.localScale;
+        return Mathf.Abs (intersection.x) <= size.x * 0.5f && Mathf.Abs (intersection.y) <= size.y * 0.5f;
     }
 
     // Called before any portal cameras are rendered for the current frame
@@ -278,7 +283,7 @@ public class Portal : MonoBehaviour {
     void OnTravellerEnterPortal (PortalTraveller traveller) {
         if (!trackedTravellers.Contains (traveller)) {
             traveller.EnterPortalThreshold ();
-            traveller.previousOffsetFromPortal = traveller.transform.position - transform.position;
+            traveller.previousPortalSample = transform.InverseTransformPoint (traveller.CrossingPosition (playerCam));
             trackedTravellers.Add (traveller);
         }
     }

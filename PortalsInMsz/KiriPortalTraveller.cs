@@ -14,11 +14,12 @@ namespace PortalsInMsz
         FieldInfo quatBodyBaseRotationField;
         kiriLook look;
 
+        public override Vector3 CrossingPosition(Camera playerCamera) => playerCamera.transform.position;
+
         void Awake()
         {
             iBodyRotationYField = typeof(kiriLook).GetField("bodyRotationY", BindingFlags.NonPublic | BindingFlags.Instance);
-            quatBodyBaseRotationField = typeof(kiriLook).GetField("bodyBaseRotation", BindingFlags.Instance | BindingFlags.NonPublic
-            );
+            quatBodyBaseRotationField = typeof(kiriLook).GetField("bodyBaseRotation", BindingFlags.Instance | BindingFlags.NonPublic);
             look = Core.Kiri.GetComponentInChildren<kiriLook>();
         }
 

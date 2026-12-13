@@ -19,6 +19,9 @@ public class MainCamera : MonoBehaviour {
 
     void OnPreCull () {
 
+        foreach (Portal portal in portals) {
+            portal.HandleTravellers ();
+        }
         for (int i = 0; i < portals.Length; i++) {
             portals[i].PrePortalRender ();
         }

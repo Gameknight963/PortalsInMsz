@@ -11,7 +11,8 @@ public class PortalTraveller : MonoBehaviour {
 
     public GameObject graphicsObject;
     public GameObject graphicsClone { get; set; }
-    public Vector3 previousOffsetFromPortal { get; set; }
+    public Vector3 previousPortalSample { get; set; }
+    public virtual Vector3 CrossingPosition(Camera playerCamera) => transform.position;
 
     public Material[] originalMaterials { get; set; }
     public Material[] cloneMaterials { get; set; }
@@ -62,8 +63,8 @@ public class PortalTraveller : MonoBehaviour {
     Material[] GetMaterials (GameObject g) {
         var renderers = g.GetComponentsInChildren<MeshRenderer> ();
         var matList = new List<Material> ();
-        foreach (var renderer in renderers) {
-            foreach (var mat in renderer.materials) {
+        foreach (MeshRenderer renderer in renderers) {
+            foreach (Material mat in renderer.materials) {
                 matList.Add (mat);
             }
         }
