@@ -346,6 +346,8 @@
 		<Compile Include="PortalTraveller.cs" />
 		<Compile Include="PortalVisualCopy.cs" />
 		<Compile Include="PortalWorldOutline.cs" />
+		<Compile Include="PortalFog.cs" />
+
 		<Compile Include="Resources.cs" />
 		<Content Include="Directory.Build.props" />
 	</ItemGroup>

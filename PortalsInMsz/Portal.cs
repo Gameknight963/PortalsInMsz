@@ -19,6 +19,7 @@ public class Portal : MonoBehaviour {
     // Private variables
     RenderTexture viewTexture;
     Camera portalCam;
+    PortalsInMsz.PortalFog portalFog;
     Camera playerCam;
     Material firstRecursionMat;
     List<PortalTraveller> trackedTravellers;
@@ -28,6 +29,7 @@ public class Portal : MonoBehaviour {
     void Awake () {
         playerCam = Camera.main;
         portalCam = GetComponentInChildren<Camera> ();
+        portalFog = portalCam.GetComponent<PortalsInMsz.PortalFog>();
         portalCam.enabled = false;
         trackedTravellers = new List<PortalTraveller> ();
         screenMeshFilter = screen.GetComponent<MeshFilter> ();
@@ -153,7 +155,7 @@ public class Portal : MonoBehaviour {
             portalCam.transform.SetPositionAndRotation (renderPositions[i], renderRotations[i]);
             SetNearClipPlane ();
             HandleClipping ();
-            portalCam.Render ();
+            portalFog.RenderView(portalCam, playerCam.projectionMatrix, linkedPortal.screen.transform);
 
             if (i == startIndex) {
                 linkedPortal.screen.material.SetInt ("displayMask", 1);
