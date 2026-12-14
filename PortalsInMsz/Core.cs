@@ -53,6 +53,7 @@ namespace PortalsInMsz
             GameObject cameraObject = new("Portal Camera");
             cameraObject.transform.SetParent(root.transform, false);
             cameraObject.AddComponent<Camera>().enabled = false;
+            cameraObject.AddComponent<PortalWorldOutline>().Initialize(gameplayCamera.GetComponent<WorldOutline>());
 
             Portal portal = root.AddComponent<Portal>();
             portal.screen = renderer;
