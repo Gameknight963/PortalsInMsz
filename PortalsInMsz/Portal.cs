@@ -14,7 +14,6 @@ public class Portal : MonoBehaviour {
 
     [Header ("Advanced Settings")]
     public float nearClipOffset = 0.05f;
-    public float nearClipLimit = 0.2f;
 
     // Private variables
     RenderTexture viewTexture;
@@ -298,22 +297,31 @@ public class Portal : MonoBehaviour {
         // Learning resource:
         // http://www.terathon.com/lengyel/Lengyel-Oblique.pdf
         Transform clipPlane = transform;
-        int dot = System.Math.Sign (Vector3.Dot (clipPlane.forward, transform.position - portalCam.transform.position));
-
-        Vector3 camSpacePos = portalCam.worldToCameraMatrix.MultiplyPoint (clipPlane.position);
-        Vector3 camSpaceNormal = portalCam.worldToCameraMatrix.MultiplyVector (clipPlane.forward) * dot;
-        float camSpaceDst = -Vector3.Dot (camSpacePos, camSpaceNormal) + nearClipOffset;
+        float signedDistance = Vector3.Dot (clipPlane.forward, clipPlane.position - portalCam.transform.position);
+        float side = signedDistance == 0f
+            ? Mathf.Sign (Vector3.Dot (clipPlane.forward, portalCam.transform.forward))
+            : Mathf.Sign (signedDistance);
+        Vector3 normal = portalCam.worldToCameraMatrix.MultiplyVector (clipPlane.forward * side).normalized;
+        float distance = Mathf.Abs (signedDistance);
 
         // Don't use oblique clip plane if very close to portal as it seems this can cause some visual artifacts
-        if (Mathf.Abs (camSpaceDst) > nearClipLimit) {
-            Vector4 clipPlaneCameraSpace = new Vector4 (camSpaceNormal.x, camSpaceNormal.y, camSpaceNormal.z, camSpaceDst);
+        // float camSpaceDst = -distance + nearClipOffset;
+        // const float nearClipLimit = 0.2f;
+        // if (Mathf.Abs (camSpaceDst) > nearClipLimit) {
+        //     Vector4 clipPlaneCameraSpace = new Vector4 (normal.x, normal.y, normal.z, camSpaceDst);
+        //     portalCam.projectionMatrix = playerCam.CalculateObliqueMatrix (clipPlaneCameraSpace);
+        // } else {
+        //     portalCam.projectionMatrix = playerCam.projectionMatrix;
+        // }
 
-            // Update projection based on new clip plane
-            // Calculate matrix with player cam so that player camera settings (fov, etc) are used
-            portalCam.projectionMatrix = playerCam.CalculateObliqueMatrix (clipPlaneCameraSpace);
-        } else {
-            portalCam.projectionMatrix = playerCam.projectionMatrix;
-        }
+        // gameknight963 here: Disabled this code since I don't see thsese artifacts, and the 
+        // effects produced by turning off oblique clipping at close range are noticable
+
+        // Taper the seam allowance near the exit. A plane through the eye gives a singular projection.
+        float offset = Mathf.Min (nearClipOffset, distance * 0.2f);
+        float clipDistance = Mathf.Max (distance - offset, 0.001f);
+        Vector4 plane = new Vector4 (normal.x, normal.y, normal.z, -clipDistance);
+        portalCam.projectionMatrix = playerCam.CalculateObliqueMatrix (plane);
     }
 
     void OnTravellerEnterPortal (PortalTraveller traveller) {
