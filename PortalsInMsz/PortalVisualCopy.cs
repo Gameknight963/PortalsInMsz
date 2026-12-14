@@ -9,7 +9,7 @@ public class PortalVisualCopy
 
     readonly Transform sourceRoot;
     readonly Dictionary<Transform, Transform> transforms = new();
-    readonly List<(Renderer source, MeshRenderer copy, SkinnedMeshRenderer skin, Mesh baked)> meshes = new();
+    readonly List<(Renderer source, Renderer copy, SkinnedMeshRenderer skin, SkinnedMeshRenderer copySkin)> meshes = new();
     int lastFrame = -1;
 
     public PortalVisualCopy(Transform traveller, GameObject graphics)
@@ -21,23 +21,30 @@ public class PortalVisualCopy
 
         foreach (Renderer source in graphics.GetComponentsInChildren<Renderer>(true))
         {
-            Mesh mesh;
+            Renderer copy;
             SkinnedMeshRenderer skin = source as SkinnedMeshRenderer;
+            SkinnedMeshRenderer copySkin = null;
             if (skin != null && skin.sharedMesh != null)
             {
-                mesh = new Mesh { name = $"{skin.sharedMesh.name} portal pose" };
-                mesh.MarkDynamic();
+                copySkin = CopyTransform(source.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
+                Transform[] bones = skin.bones;
+                for (int i = 0; i < bones.Length; i++)
+                    if (bones[i]) bones[i] = CopyTransform(bones[i]);
+                copySkin.bones = bones;
+                if (skin.rootBone) copySkin.rootBone = CopyTransform(skin.rootBone);
+                copySkin.sharedMesh = skin.sharedMesh;
+                copySkin.localBounds = skin.localBounds;
+                copySkin.quality = skin.quality;
+                copySkin.updateWhenOffscreen = true;
+                copy = copySkin;
             }
-            else if (source is MeshRenderer && 
-                source.TryGetComponent<MeshFilter>(out MeshFilter filter))
+            else if (source is MeshRenderer && source.TryGetComponent<MeshFilter>(out MeshFilter filter))
             {
-                mesh = filter.sharedMesh;
+                GameObject node = CopyTransform(source.transform).gameObject;
+                node.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                copy = node.AddComponent<MeshRenderer>();
             }
             else continue;
-
-            GameObject node = CopyTransform(source.transform).gameObject;
-            node.AddComponent<MeshFilter>().sharedMesh = mesh;
-            MeshRenderer copy = node.AddComponent<MeshRenderer>();
             copy.enabled = false;
             copy.shadowCastingMode = source.shadowCastingMode;
             copy.receiveShadows = source.receiveShadows;
@@ -53,7 +60,7 @@ public class PortalVisualCopy
                 CopySliceMaterials.Add(materials[i]);
             }
             copy.sharedMaterials = materials;
-            meshes.Add((source, copy, skin, skin != null ? mesh : null));
+            meshes.Add((source, copy, skin, copySkin));
         }
     }
 
@@ -79,19 +86,21 @@ public class PortalVisualCopy
             pair.Value.localRotation = pair.Key.localRotation;
             pair.Value.localScale = pair.Key.localScale;
         }
-        foreach ((Renderer source, MeshRenderer copy, SkinnedMeshRenderer skin, Mesh baked) in meshes)
+        foreach ((Renderer source, Renderer copy, SkinnedMeshRenderer skin, SkinnedMeshRenderer copySkin) in meshes)
         {
             copy.enabled = source && source.enabled && source.gameObject.activeInHierarchy && !source.forceRenderingOff;
             if (!copy.enabled) continue;
             copy.gameObject.layer = source.gameObject.layer;
-            if (skin) skin.BakeMesh(baked, false);
+            if (skin)
+            {
+                for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
+                    copySkin.SetBlendShapeWeight(i, skin.GetBlendShapeWeight(i));
+            }
         }
     }
 
     public void Destroy()
     {
-        foreach ((Renderer source, MeshRenderer copy, SkinnedMeshRenderer skin, Mesh baked) entry in meshes)
-            if (entry.baked) Object.Destroy(entry.baked);
         foreach (Material material in CopySliceMaterials) Object.Destroy(material);
         Object.Destroy(Root);
     }
