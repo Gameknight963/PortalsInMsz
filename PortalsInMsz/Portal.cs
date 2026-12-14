@@ -23,6 +23,7 @@ public class Portal : MonoBehaviour {
     Material firstRecursionMat;
     List<PortalTraveller> trackedTravellers;
     MeshFilter screenMeshFilter;
+    Mesh screenMesh;
 
     void Awake () {
         playerCam = Camera.main;
@@ -30,7 +31,39 @@ public class Portal : MonoBehaviour {
         portalCam.enabled = false;
         trackedTravellers = new List<PortalTraveller> ();
         screenMeshFilter = screen.GetComponent<MeshFilter> ();
+        screenMesh = CreateTwoSidedScreenMesh (screenMeshFilter.sharedMesh);
+        screenMeshFilter.sharedMesh = screenMesh;
         screen.material.SetInt ("displayMask", 1);
+    }
+
+    // Depth and depth-normal passes can cull backfaces even though the color pass uses Cull Off.
+    // Keep an inward-facing surface available when the near plane clips the front of the cube.
+    static Mesh CreateTwoSidedScreenMesh (Mesh cube) {
+        Vector3[] outerVertices = cube.vertices;
+        Vector3[] outerNormals = cube.normals;
+        int[] outerTriangles = cube.triangles;
+        int count = outerVertices.Length;
+        Vector3[] vertices = new Vector3[count * 2];
+        Vector3[] normals = new Vector3[count * 2];
+        int[] triangles = new int[outerTriangles.Length * 2];
+        outerVertices.CopyTo (vertices, 0);
+        outerVertices.CopyTo (vertices, count);
+        outerNormals.CopyTo (normals, 0);
+        for (int i = 0; i < count; i++)
+            normals[count + i] = -outerNormals[i];
+
+        outerTriangles.CopyTo (triangles, 0);
+        for (int i = 0; i < outerTriangles.Length; i += 3) {
+            int j = outerTriangles.Length + i;
+            triangles[j] = count + outerTriangles[i];
+            triangles[j + 1] = count + outerTriangles[i + 2];
+            triangles[j + 2] = count + outerTriangles[i + 1];
+        }
+        return new Mesh { name = "Two-sided portal screen", vertices = vertices, normals = normals, triangles = triangles };
+    }
+
+    void OnDestroy () {
+        if (screenMesh) Destroy (screenMesh);
     }
 
     public void HandleTravellers () {
