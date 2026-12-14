@@ -319,7 +319,7 @@ public class Portal : MonoBehaviour {
 
         // Taper the seam allowance near the exit. A plane through the eye gives a singular projection.
         float offset = Mathf.Min (nearClipOffset, distance * 0.2f);
-        float clipDistance = Mathf.Max (distance - offset, 0.001f);
+        float clipDistance = Mathf.Max (distance - offset, playerCam.nearClipPlane);
         Vector4 plane = new Vector4 (normal.x, normal.y, normal.z, -clipDistance);
         portalCam.projectionMatrix = playerCam.CalculateObliqueMatrix (plane);
     }
